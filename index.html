@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LouvorScore | Avaliação de Música Congregacional</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="app-header">
+      <nav class="brandbar" aria-label="Cabeçalho do LouvorScore">
+        <div class="brandmark" aria-hidden="true">LS</div>
+        <div class="brandcopy">
+          <strong>LouvorScore</strong>
+          <span>Avaliação de música congregacional</span>
+        </div>
+      </nav>
+
+      <div class="header-status" aria-label="Resumo da avaliação atual">
+        <div class="score-preview compact">
+          <span class="preview-label">Pontuação</span>
+          <strong id="heroScore">0/60</strong>
+          <small id="heroClass">Não avaliada</small>
+          <div class="score-bar"><span id="heroBar"></span></div>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="btnPrint" class="btn btn-secondary">Imprimir / PDF</button>
+          <button type="button" id="btnResetTop" class="btn btn-primary">Nova avaliação</button>
+          <button type="button" id="btnImport" class="btn btn-secondary">Importar avaliação</button>
+          <input type="file" id="importFile" class="sr-only" accept="application/json,.json" />
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="wizard-card" aria-label="Etapas da avaliação">
+        <div class="progress-title">
+          <span>Processo</span>
+          <b id="progressLabel">Etapa 1 de 5</b>
+        </div>
+        <div class="progress-track"><span id="progressBar"></span></div>
+        <ol class="stepper" id="stepper">
+          <li class="step active" data-step="1"><button type="button"><span>1</span><div><b>Cadastro</b><small>Dados e letra</small></div></button></li>
+          <li class="step locked" data-step="2"><button type="button"><span>2</span><div><b>Eliminatórios</b><small>Filtro obrigatório</small></div></button></li>
+          <li class="step locked" data-step="3"><button type="button"><span>3</span><div><b>Pontuação</b><small>Avaliação descritiva</small></div></button></li>
+          <li class="step locked" data-step="4"><button type="button"><span>4</span><div><b>Parecer</b><small>Decisão final</small></div></button></li>
+          <li class="step locked" data-step="5"><button type="button"><span>5</span><div><b>Laudo</b><small>Resultado</small></div></button></li>
+        </ol>
+      </aside>
+
+      <section class="content-card">
+        <form id="evaluationForm" novalidate>
+          <section class="screen active" data-screen="1">
+            <div class="section-head">
+              <p class="eyebrow dark">Etapa 1</p>
+              <h2>Cadastro da música</h2>
+              <p>Informe os dados principais e cole a letra. Esta etapa libera a verificação dos critérios eliminatórios.</p>
+            </div>
+
+            <div class="grid two">
+              <label>Nome da música *
+                <input id="songName" name="songName" required placeholder="Ex.: Grande é o Senhor" />
+              </label>
+              <label>Artista / autor / versão *
+                <input id="artist" name="artist" required placeholder="Ex.: Ministério, cantor ou versão" />
+              </label>
+              <label>Tonalidade original <small>(opcional)</small>
+                <select id="originalKey" name="originalKey">
+                  <option value="">Selecione a tonalidade original</option>
+                </select>
+              </label>
+              <label>Tonalidade sugerida <small>(opcional)</small>
+                <select id="suggestedKey" name="suggestedKey">
+                  <option value="">Selecione a tonalidade sugerida</option>
+                </select>
+              </label>
+              <label>Responsável pela avaliação
+                <input id="evaluator" name="evaluator" placeholder="Nome do avaliador" />
+              </label>
+              <label>Data da avaliação
+                <input id="evaluationDate" name="evaluationDate" type="date" />
+              </label>
+            </div>
+
+            <h3>Momento indicado no culto</h3>
+            <div class="pill-grid" id="moments"></div>
+
+            <label class="full">Letra da música *
+              <textarea id="lyrics" name="lyrics" required rows="12" placeholder="Cole aqui a letra da música"></textarea>
+            </label>
+
+            <div class="analysis-card">
+              <div>
+                <h3>Análise assistida da letra</h3>
+                <p>O sistema procura sinais de foco teológico, foco humano, linguagem bíblica e repetição. Use como apoio, não como decisão automática.</p>
+              </div>
+              <button type="button" id="btnAnalyze" class="btn btn-primary">Analisar letra</button>
+            </div>
+            <div id="autoAnalysis" class="auto-analysis empty">A análise aparecerá aqui após clicar em “Analisar letra”.</div>
+          </section>
+
+          <section class="screen" data-screen="2">
+            <div class="section-head">
+              <p class="eyebrow dark">Etapa 2</p>
+              <h2>Critérios eliminatórios</h2>
+              <p>Esta etapa é obrigatória. Caso algum item seja marcado, o fluxo irá direto para o laudo como música não recomendada.</p>
+            </div>
+            <div class="alert warning"><b>Atenção:</b> mesmo com boa pontuação, a música deve ser evitada se apresentar algum problema eliminatório.</div>
+            <div id="eliminatoryList" class="criteria-list"></div>
+            <div id="blockedMessage" class="blocked hidden"></div>
+          </section>
+
+          <section class="screen" data-screen="3">
+            <div class="section-head">
+              <p class="eyebrow dark">Etapa 3</p>
+              <h2>Pontuação congregacional</h2>
+              <p>Selecione uma avaliação descritiva para cada critério. O sistema calcula internamente o total máximo de 60 pontos.</p>
+            </div>
+            <div class="scale">
+              <span>Não atende</span>
+              <span>Muito pouco</span>
+              <span>Parcial</span>
+              <span>Razoável</span>
+              <span>Bom</span>
+              <span>Plenamente</span>
+            </div>
+            <div class="score-list" id="scoreCards"></div>
+            <div class="total-card">
+              <span>Pontuação total</span>
+              <strong id="totalScore">0</strong>
+              <small id="classificationCell">Não avaliada</small>
+            </div>
+          </section>
+
+          <section class="screen" data-screen="4">
+            <div class="section-head">
+              <p class="eyebrow dark">Etapa 4</p>
+              <h2>Parecer e decisão final</h2>
+              <p>Registre observações opcionais e confirme a decisão do avaliador.</p>
+            </div>
+            <label class="full">Observações da avaliação
+              <textarea id="observations" rows="5" placeholder="Registre pontos fortes, fragilidades, ajustes necessários de tom, arranjo ou condução."></textarea>
+            </label>
+            <label class="full">Parecer resumido <small>(opcional)</small>
+              <textarea id="summaryOpinion" rows="5" placeholder="Ex.: Música adequada para uso congregacional, desde que transposta para tom confortável..."></textarea>
+            </label>
+            <h3>Decisão final *</h3>
+            <div id="decisionList" class="radio-list"></div>
+          </section>
+
+          <section class="screen" data-screen="5">
+            <div class="section-head">
+              <p class="eyebrow dark">Etapa 5</p>
+              <h2>Laudo final</h2>
+              <p>Resultado consolidado da avaliação.</p>
+            </div>
+            <div id="report" class="report"></div>
+            <div class="actions">
+              <button type="button" id="btnCopy" class="btn btn-primary">Copiar laudo</button>
+              <button type="button" id="btnExport" class="btn btn-secondary">Exportar JSON</button>
+              <button type="button" id="btnPdf" class="btn btn-secondary">Gerar PDF</button>
+              <button type="button" id="btnReset" class="btn btn-danger">Nova avaliação</button>
+            </div>
+          </section>
+
+          <div id="formMessage" class="form-message hidden"></div>
+
+          <nav class="nav-actions">
+            <button type="button" id="prevBtn" class="btn btn-secondary">Voltar</button>
+            <button type="button" id="nextBtn" class="btn btn-primary">Avançar</button>
+          </nav>
+        </form>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>A música congregacional deve ajudar a igreja a cantar com fé, entendimento e participação.</p>
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
